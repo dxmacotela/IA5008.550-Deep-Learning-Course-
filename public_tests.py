@@ -1,228 +1,69 @@
 import numpy as np
+from numpy import array
+from testCases import *
 from dlai_tools.testing_utils import single_test, multiple_test
+
+         
+def update_parameters_with_gd_test(target):
+    parameters, grads, learning_rate = update_parameters_with_gd_test_case()
+    learning_rate = 0.01
+
+    expected_output = {'W1': np.array([[ 1.63535156, -0.62320365, -0.53718766],
+                                [-1.07799357,  0.85639907, -2.29470142]]),
+                       'b1': np.array([[ 1.74604067],
+                                [-0.75184921]]),
+                       'W2': np.array([[ 0.32171798, -0.25467393,  1.46902454],
+                                [-2.05617317, -0.31554548, -0.3756023 ],
+                                [ 1.1404819 , -1.09976462, -0.1612551 ]]),
+                       'b2': np.array([[-0.88020257],
+                                [ 0.02561572],
+                                [ 0.57539477]])}
+
+    params_up = target(parameters, grads, learning_rate)
+
+    for key in params_up.keys():
+        assert type(params_up[key]) == np.ndarray, f"Wrong type for {key}. We expected np.ndarray, but got {type(params_up[key])}"
+        assert params_up[key].shape == parameters[key].shape, f"Wrong shape for {key}. {params_up[key].shape} != {parameters[key].shape}"
+        assert np.allclose(params_up[key], expected_output[key]), f"Wrong values for {key}. Check the formulas. Expected: \n {expected_output[key]}"
+    
+    print("\033[92mAll test passed")
+            
         
-def compute_cost_with_regularization_test(target):
+def random_mini_batches_test(target):
     np.random.seed(1)
-    Y = np.array([[1, 1, 0, 1, 0]])
-    W1 = np.random.randn(2, 3)
-    b1 = np.random.randn(2, 1)
-    W2 = np.random.randn(3, 2)
-    b2 = np.random.randn(3, 1)
-    W3 = np.random.randn(1, 3)
-    b3 = np.random.randn(1, 1)
-    parameters = {"W1": W1, "b1": b1, "W2": W2, "b2": b2, "W3": W3, "b3": b3}
-    A3 = np.array([[ 0.40682402,  0.01629284,  0.16722898,  0.10118111,  0.40682402]])
-    lambd = 0.1
-    expected_output = np.float64(1.7864859451590758)
+    mini_batch_size = 2
+    X = np.random.randn(5, 4)
+    Y = np.random.randn(1, 4) < 0.5
+    
+    expected_output = [(np.array([[-0.52817175, -1.07296862],
+                                  [ 1.74481176, -0.7612069 ],
+                                  [ 1.46210794, -2.06014071],
+                                  [ 1.13376944, -1.09989127],
+                                  [ 0.04221375,  0.58281521]]),
+                        np.array([[False, False]])),
+                       (np.array([[-0.61175641,  1.62434536],
+                                  [-2.3015387 ,  0.86540763],
+                                  [-0.24937038,  0.3190391 ],
+                                  [-0.38405435, -0.3224172 ],
+                                  [-0.87785842, -0.17242821]]),
+                        np.array([[False,  True]]))]
+    
     test_cases = [
         {
+            "name":"datatype_check",
+            "input": [X, Y, mini_batch_size],
+            "expected": expected_output,
+            "error":"Datatype mismatch"
+        },
+        {
             "name": "shape_check",
-            "input": [A3, Y, parameters, lambd],
+            "input": [X, Y, mini_batch_size],
             "expected": expected_output,
             "error": "Wrong shape"
         },
         {
             "name": "equation_output_check",
-            "input": [A3, Y, parameters, lambd],
-            "expected": expected_output,
-            "error": "Wrong output"
-        }
-    ]
-    
-    single_test(test_cases, target)
-    
-def backward_propagation_with_regularization_test(target):
-    np.random.seed(1)
-    X = np.random.randn(3, 5)
-    Y = np.array([[1, 1, 0, 1, 0]])
-    cache = (np.array([[-1.52855314,  3.32524635,  2.13994541,  2.60700654, -0.75942115],
-         [-1.98043538,  4.1600994 ,  0.79051021,  1.46493512, -0.45506242]]),
-  np.array([[ 0.        ,  3.32524635,  2.13994541,  2.60700654,  0.        ],
-         [ 0.        ,  4.1600994 ,  0.79051021,  1.46493512,  0.        ]]),
-  np.array([[-1.09989127, -0.17242821, -0.87785842],
-         [ 0.04221375,  0.58281521, -1.10061918]]),
-  np.array([[ 1.14472371],
-         [ 0.90159072]]),
-  np.array([[ 0.53035547,  5.94892323,  2.31780174,  3.16005701,  0.53035547],
-         [-0.69166075, -3.47645987, -2.25194702, -2.65416996, -0.69166075],
-         [-0.39675353, -4.62285846, -2.61101729, -3.22874921, -0.39675353]]),
-  np.array([[ 0.53035547,  5.94892323,  2.31780174,  3.16005701,  0.53035547],
-         [ 0.        ,  0.        ,  0.        ,  0.        ,  0.        ],
-         [ 0.        ,  0.        ,  0.        ,  0.        ,  0.        ]]),
-  np.array([[ 0.50249434,  0.90085595],
-         [-0.68372786, -0.12289023],
-         [-0.93576943, -0.26788808]]),
-  np.array([[ 0.53035547],
-         [-0.69166075],
-         [-0.39675353]]),
-  np.array([[-0.3771104 , -4.10060224, -1.60539468, -2.18416951, -0.3771104 ]]),
-  np.array([[ 0.40682402,  0.01629284,  0.16722898,  0.10118111,  0.40682402]]),
-  np.array([[-0.6871727 , -0.84520564, -0.67124613]]),
-  np.array([[-0.0126646]]))
-    lambd = 0.7
-    
-    expected_output = {'dZ3': np.array([[-0.59317598, -0.98370716,  0.16722898, -0.89881889,  0.40682402]]),
- 'dW3': np.array([[-1.77691347, -0.11832879, -0.09397446]]),
- 'db3': np.array([[-0.38032981]]),
- 'dA2': np.array([[ 0.40761434,  0.67597671, -0.11491519,  0.6176438 , -0.27955836],
-        [ 0.50135568,  0.83143484, -0.14134288,  0.7596868 , -0.34384996],
-        [ 0.39816708,  0.66030962, -0.11225181,  0.6033287 , -0.27307905]]),
- 'dZ2': np.array([[ 0.40761434,  0.67597671, -0.11491519,  0.6176438 , -0.27955836],
-        [ 0.        ,  0.        , -0.        ,  0.        , -0.        ],
-        [ 0.        ,  0.        , -0.        ,  0.        , -0.        ]]),
- 'dW2': np.array([[ 0.79276486,  0.85133918],
-        [-0.0957219 , -0.01720463],
-        [-0.13100772, -0.03750433]]),
- 'db2': np.array([[0.26135226],
-        [0.        ],
-        [0.        ]]),
- 'dA1': np.array([[ 0.2048239 ,  0.33967447, -0.05774423,  0.31036252, -0.14047649],
-        [ 0.3672018 ,  0.60895764, -0.10352203,  0.5564081 , -0.25184181]]),
- 'dZ1': np.array([[ 0.        ,  0.33967447, -0.05774423,  0.31036252, -0.        ],
-        [ 0.        ,  0.60895764, -0.10352203,  0.5564081 , -0.        ]]),
- 'dW1': np.array([[-0.25604646,  0.12298827, -0.28297129],
-        [-0.17706303,  0.34536094, -0.4410571 ]]),
- 'db1': np.array([[0.11845855],
-        [0.21236874]])}
-    test_cases = [
-        {
-            "name": "shape_check",
-            "input": [X, Y, cache, lambd],
-            "expected": expected_output,
-            "error": "Wrong shape"
-        },
-        {
-            "name": "equation_output_check",
-            "input": [X, Y, cache, lambd],
-            "expected": expected_output,
-            "error": "Wrong output"
-        }
-    ]
-    
-    multiple_test(test_cases, target)
-    
-def forward_propagation_with_dropout_test(target):
-    np.random.seed(1)
-    X = np.random.randn(3, 5)
-    W1 = np.random.randn(2, 3)
-    b1 = np.random.randn(2, 1)
-    W2 = np.random.randn(3, 2)
-    b2 = np.random.randn(3, 1)
-    W3 = np.random.randn(1, 3)
-    b3 = np.random.randn(1, 1)
-    parameters = {"W1": W1, "b1": b1, "W2": W2, "b2": b2, "W3": W3, "b3": b3}
-    
-    A3 = np.array([[0.36974721, 0.00305176, 0.04565099, 0.49683389, 0.36974721]])
-    cache = (np.array([[-1.52855314,  3.32524635,  2.13994541,  2.60700654, -0.75942115],
-        [-1.98043538,  4.1600994 ,  0.79051021,  1.46493512, -0.45506242]]),
- np.array([[ True, False,  True,  True,  True],
-        [ True,  True,  True,  True,  True]]),
- np.array([[0.        , 0.        , 3.05706487, 3.72429505, 0.        ],
-        [0.        , 5.94299915, 1.1293003 , 2.09276446, 0.        ]]),
- np.array([[-1.09989127, -0.17242821, -0.87785842],
-        [ 0.04221375,  0.58281521, -1.10061918]]),
- np.array([[1.14472371],
-        [0.90159072]]),
- np.array([[ 0.53035547,  5.88414161,  3.08385015,  4.28707196,  0.53035547],
-        [-0.69166075, -1.42199726, -2.92064114, -3.49524533, -0.69166075],
-        [-0.39675353, -1.98881216, -3.55998747, -4.44246165, -0.39675353]]),
- np.array([[ True,  True,  True, False,  True],
-        [ True,  True,  True,  True,  True],
-        [False, False,  True,  True, False]]),
- np.array([[0.75765067, 8.40591658, 4.40550021, 0.        , 0.75765067],
-        [0.        , 0.        , 0.        , 0.        , 0.        ],
-        [0.        , 0.        , 0.        , 0.        , 0.        ]]),
- np.array([[ 0.50249434,  0.90085595],
-        [-0.68372786, -0.12289023],
-        [-0.93576943, -0.26788808]]),
- np.array([[ 0.53035547],
-        [-0.69166075],
-        [-0.39675353]]),
- np.array([[-0.53330145, -5.78898099, -3.04000407, -0.0126646 , -0.53330145]]),
- np.array([[0.36974721, 0.00305176, 0.04565099, 0.49683389, 0.36974721]]),
- np.array([[-0.6871727 , -0.84520564, -0.67124613]]),
- np.array([[-0.0126646]]))
-    keep_prob = 0.7
-    expected_output = (A3, cache)
-    test_cases = [
-        #{
-        #    "name":"datatype_check",
-        #    "input": [X, parameters, keep_prob],
-        #    "expected": expected_output,
-        #    "error":"Datatype mismatch"
-        #},
-        {
-            "name": "shape_check",
-            "input": [X, parameters, keep_prob],
-            "expected": expected_output,
-            "error": "Wrong shape"
-        },
-        {
-            "name": "equation_output_check",
-            "input": [X, parameters, keep_prob],
-            "expected": expected_output,
-            "error": "Wrong output"
-        }
-    ]
-    
-    multiple_test(test_cases, target)
-    
-def backward_propagation_with_dropout_test(target):
-    np.random.seed(1)
-    X = np.random.randn(3, 5)
-    Y = np.array([[1, 1, 0, 1, 0]])
-    cache = (np.array([[-1.52855314,  3.32524635,  2.13994541,  2.60700654, -0.75942115],
-           [-1.98043538,  4.1600994 ,  0.79051021,  1.46493512, -0.45506242]]), np.array([[ True, False,  True,  True,  True],
-           [ True,  True,  True,  True, False]], dtype=bool), np.array([[ 0.        ,  0.        ,  4.27989081,  5.21401307,  0.        ],
-           [ 0.        ,  8.32019881,  1.58102041,  2.92987024,  0.        ]]), np.array([[-1.09989127, -0.17242821, -0.87785842],
-           [ 0.04221375,  0.58281521, -1.10061918]]), np.array([[ 1.14472371],
-           [ 0.90159072]]), np.array([[ 0.53035547,  8.02565606,  4.10524802,  5.78975856,  0.53035547],
-           [-0.69166075, -1.71413186, -3.81223329, -4.61667916, -0.69166075],
-           [-0.39675353, -2.62563561, -4.82528105, -6.0607449 , -0.39675353]]), np.array([[ True, False,  True, False,  True],
-           [False,  True, False,  True,  True],
-           [False, False,  True, False, False]], dtype=bool), np.array([[ 1.06071093,  0.        ,  8.21049603,  0.        ,  1.06071093],
-           [ 0.        ,  0.        ,  0.        ,  0.        ,  0.        ],
-           [ 0.        ,  0.        ,  0.        ,  0.        ,  0.        ]]), np.array([[ 0.50249434,  0.90085595],
-           [-0.68372786, -0.12289023],
-           [-0.93576943, -0.26788808]]), np.array([[ 0.53035547],
-           [-0.69166075],
-           [-0.39675353]]), np.array([[-0.7415562 , -0.0126646 , -5.65469333, -0.0126646 , -0.7415562 ]]), np.array([[ 0.32266394,  0.49683389,  0.00348883,  0.49683389,  0.32266394]]), np.array([[-0.6871727 , -0.84520564, -0.67124613]]), np.array([[-0.0126646]]))
-    keep_prob = 0.8
-    
-    expected_output = {'dZ3': np.array([[-0.67733606, -0.50316611,  0.00348883, -0.50316611,  0.32266394]]),
- 'dW3': np.array([[-0.06951191,  0.        ,  0.        ]]),
- 'db3': np.array([[-0.2715031]]),
- 'dA2': np.array([[ 0.58180856,  0.        , -0.00299679,  0.        , -0.27715731],
-        [ 0.        ,  0.53159854, -0.        ,  0.53159854, -0.34089673],
-        [ 0.        ,  0.        , -0.00292733,  0.        , -0.        ]]),
- 'dZ2': np.array([[ 0.58180856,  0.        , -0.00299679,  0.        , -0.27715731],
-        [ 0.        ,  0.        , -0.        ,  0.        , -0.        ],
-        [ 0.        ,  0.        , -0.        ,  0.        , -0.        ]]),
- 'dW2': np.array([[-0.00256518, -0.0009476 ],
-        [ 0.        ,  0.        ],
-        [ 0.        ,  0.        ]]),
- 'db2': np.array([[0.06033089],
-        [0.        ],
-        [0.        ]]),
- 'dA1': np.array([[ 0.36544439,  0.        , -0.00188233,  0.        , -0.17408748],
-        [ 0.65515713,  0.        , -0.00337459,  0.        , -0.        ]]),
- 'dZ1': np.array([[ 0.        ,  0.        , -0.00188233,  0.        , -0.        ],
-        [ 0.        ,  0.        , -0.00337459,  0.        , -0.        ]]),
- 'dW1': np.array([[0.00019884, 0.00028657, 0.00012138],
-        [0.00035647, 0.00051375, 0.00021761]]),
- 'db1': np.array([[-0.00037647],
-        [-0.00067492]])}
-    
-    test_cases = [
-        {
-            "name": "shape_check",
-            "input": [X, Y, cache, keep_prob],
-            "expected": expected_output,
-            "error": "Wrong shape"
-        },
-        {
-            "name": "equation_output_check",
-            "input": [X, Y, cache, keep_prob],
+            "input": [X, Y, mini_batch_size],
             "expected": expected_output,
             "error": "Wrong output"
         }
@@ -230,6 +71,229 @@ def backward_propagation_with_dropout_test(target):
     
     multiple_test(test_cases, target)
 
+def initialize_velocity_test(target):
+    parameters = initialize_velocity_test_case()
+    
+    expected_output = {'dW1': np.array([[0., 0.],
+                                        [0., 0.],
+                                        [0., 0.]]), 'db1': np.array([[0.],
+                                        [0.]]), 'dW2': np.array([[0., 0., 0.],
+                                                                 [0., 0., 0.],
+                                                                 [0., 0., 0.]]), 'db2': array([[0.],
+                                                                                               [0.],
+                                                                                               [0.]])}
+    
+    test_cases = [
+        {
+            "name":"datatype_check",
+            "input": [parameters],
+            "expected": expected_output,
+            "error":"Datatype mismatch"
+        },
+        {
+            "name": "shape_check",
+            "input": [parameters],
+            "expected": expected_output,
+            "error": "Wrong shape"
+        },
+        {
+            "name": "equation_output_check",
+            "input": [parameters],
+            "expected": expected_output,
+            "error": "Wrong output"
+        } 
+    ]
+    
+    multiple_test(test_cases, target)
+
+def update_parameters_with_momentum_test(target):
+    parameters, grads, v = update_parameters_with_momentum_test_case()
+    beta = 0.9
+    learning_rate = 0.01
+    expected_parameters = {'W1': np.array([[ 1.62544598, -0.61290114, -0.52907334],
+                                            [-1.07347112,  0.86450677, -2.30085497]]),
+                 'b1': np.array([[ 1.74493465],
+                        [-0.76027113]]),
+                 'W2': np.array([[ 0.31930698, -0.24990073,  1.4627996 ],
+                        [-2.05974396, -0.32173003, -0.38320915],
+                        [ 1.13444069, -1.0998786 , -0.1713109 ]]),
+                 'b2': np.array([[-0.87809283],
+                        [ 0.04055394],
+                        [ 0.58207317]])}
+    expected_v = {'dW1': np.array([[-0.11006192,  0.11447237,  0.09015907],
+                        [ 0.05024943,  0.09008559, -0.06837279]]),
+                 'dW2': np.array([[-0.02678881,  0.05303555, -0.06916608],
+                        [-0.03967535, -0.06871727, -0.08452056],
+                        [-0.06712461, -0.00126646, -0.11173103]]),
+                 'db1': np.array([[-0.01228902],
+                        [-0.09357694]]),
+                 'db2': np.array([[0.02344157],
+                        [0.16598022],
+                        [0.07420442]])}
+    expected_output = (expected_parameters, expected_v)
+    test_cases = [
+        {
+            "name":"datatype_check",
+            "input": [parameters, grads, v, beta, learning_rate],
+            "expected": expected_output,
+            "error":"Datatype mismatch"
+        },
+        {
+            "name": "shape_check",
+            "input": [parameters, grads, v, beta, learning_rate],
+            "expected": expected_output,
+            "error": "Wrong shape"
+        },
+        {
+            "name": "equation_output_check",
+            "input": [parameters, grads, v, beta, learning_rate],
+            "expected": expected_output,
+            "error": "Wrong output"
+        } 
+    ]
+    
+    multiple_test(test_cases, target)    
+        
+def initialize_adam_test(target):
+    parameters = initialize_adam_test_case()
+    expected_v = {'dW1': np.array([[0., 0., 0.],
+        [0., 0., 0.]]),
+ 'db1': np.array([[0.],
+        [0.]]),
+ 'dW2': np.array([[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.]]),
+ 'db2': np.array([[0.],
+        [0.],
+        [0.]])}
+    expected_s = {'dW1': np.array([[0., 0., 0.],
+        [0., 0., 0.]]),
+ 'db1': np.array([[0.],
+        [0.]]),
+ 'dW2': np.array([[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.]]),
+ 'db2': np.array([[0.],
+        [0.],
+        [0.]])}
+    expected_output = (expected_v, expected_s)
+    test_cases = [
+        {
+            "name":"datatype_check",
+            "input": [parameters],
+            "expected": expected_output,
+            "error":"The function should return a numpy array."
+        },
+        {
+            "name": "shape_check",
+            "input": [parameters],
+            "expected": expected_output,
+            "error": "Wrong shape"
+        },
+        {
+            "name": "equation_output_check",
+            "input": [parameters],
+            "expected": expected_output,
+            "error": "Wrong output"
+        } 
+    ]
+    
+    multiple_test(test_cases, target)
+
+def update_parameters_with_adam_test(target):
+    parametersi, grads, vi, si, t, learning_rate, beta1, beta2, epsilon = update_parameters_with_adam_test_case()
+
+    c1 = 1.0 / (1 - beta1**t)
+    c2 = 1.0 / (1 - beta2**t)
+
+    expected_v = {'dW1': np.array([-0.22012384,  0.22894474,  0.18031814]), 
+                  'dW2': np.array([-0.05357762,  0.10607109, -0.13833215]), 
+                  'db1': np.array([-0.02457805]), 
+                  'db2': np.array([0.04688314])}
+    expected_s = {'dW1': np.array([0.13567261, 0.14676395, 0.09104097]),
+                  'dW2':np.array([8.03757060e-03, 3.15030152e-02, 5.35801947e-02]),
+                  'db1':np.array([0.00169142]),
+                  'db2':np.array([0.00615448])}
+    expected_parameters = {'W1': np.array([ 1.63942428, -0.6268425,  -0.54320974]),
+                  'W2':np.array([ 0.33356139, -0.26425199, 1.47707772]),
+                  'b1':np.array([1.75854357]),
+                  'b2':np.array([-0.89228024])}
+
+    parameters, v, s, vc, sc  = target(parametersi, grads, vi, si, t, learning_rate, beta1, beta2, epsilon)
+
+    for key in v.keys():
+        assert type(v[key]) == np.ndarray, f"Wrong type for v['{key}']. Expected np.ndarray"
+        assert v[key].shape == vi[key].shape, f"Wrong shape for  v['{key}']. The update must keep the dimensions of v inputs"
+        assert np.allclose(v[key][0], expected_v[key]), f"Wrong values. Check you formulas for v['{key}']"
+        #print(f"v[\"{key}\"]: \n {str(v[key][0])}")
+
+    for key in vc.keys():
+        assert type(vc[key]) == np.ndarray, f"Wrong type for v_corrected['{key}']. Expected np.ndarray"
+        assert vc[key].shape == vi[key].shape, f"Wrong shape for  v_corrected['{key}']. The update must keep the dimensions of v inputs"
+        assert np.allclose(vc[key][0], expected_v[key] * c1), f"Wrong values. Check you formulas for v_corrected['{key}']"
+        #print(f"vc[\"{key}\"]: \n {str(vc[key])}")
+
+    for key in s.keys():
+        assert type(s[key]) == np.ndarray, f"Wrong type for s['{key}']. Expected np.ndarray"
+        assert s[key].shape == si[key].shape, f"Wrong shape for  s['{key}']. The update must keep the dimensions of s inputs"
+        assert np.allclose(s[key][0], expected_s[key]), f"Wrong values. Check you formulas for s['{key}']"
+        #print(f"s[\"{key}\"]: \n {str(s[key])}")
+
+    for key in sc.keys():
+        assert type(sc[key]) == np.ndarray, f"Wrong type for s_corrected['{key}']. Expected np.ndarray"
+        assert sc[key].shape == si[key].shape, f"Wrong shape for  s_corrected['{key}']. The update must keep the dimensions of s inputs"
+        assert np.allclose(sc[key][0], expected_s[key] * c2), f"Wrong values. Check you formulas for s_corrected['{key}']"   
+        # print(f"sc[\"{key}\"]: \n {str(sc[key])}")
+
+    for key in parameters.keys():
+        assert type(parameters[key]) == np.ndarray, f"Wrong type for parameters['{key}']. Expected np.ndarray"
+        assert parameters[key].shape == parametersi[key].shape, f"Wrong shape for  parameters['{key}']. The update must keep the dimensions of parameters inputs"
+        assert np.allclose(parameters[key][0], expected_parameters[key]), f"Wrong values. Check you formulas for parameters['{key}']"   
+        #print(f"{key}: \n {str(parameters[key])}")
+
+    print("\033[92mAll test passed")
+    
+def update_lr_test(target):
+    learning_rate = 0.5
+    epoch_num = 2
+    decay_rate = 1
+    expected_output = 0.16666666666666666
+    
+    output = target(learning_rate, epoch_num, decay_rate)
+    
+    assert np.isclose(output, expected_output), f"output: {output} expected: {expected_output}"
+    print("\033[92mAll test passed")
+
+def schedule_lr_decay_test(target):
+    learning_rate = 0.5
+    epoch_num_1 = 100
+    epoch_num_2 = 10
+    decay_rate = 1
+    time_interval = 100
+    expected_output_1 = 0.25
+    expected_output_2 = 0.5
+    
+    output_1 = target(learning_rate, epoch_num_1, decay_rate, time_interval)
+    output_2 = target(learning_rate, epoch_num_2, decay_rate, time_interval)
 
 
+    assert np.isclose(output_1, expected_output_1),f"output: {output_1} expected: {expected_output_1}"
+    assert np.isclose(output_2, expected_output_2),f"output: {output_2} expected: {expected_output_2}"
+    
+    learning_rate = 0.3
+    epoch_num_1 = 1000
+    epoch_num_2 = 100
+    decay_rate = 0.25
+    time_interval = 100
+    expected_output_1 = 0.085714285
+    expected_output_2 = 0.24
+
+    output_1 = target(learning_rate, epoch_num_1, decay_rate, time_interval)
+    output_2 = target(learning_rate, epoch_num_2, decay_rate, time_interval)
+
+
+    assert np.isclose(output_1, expected_output_1),f"output: {output_1} expected: {expected_output_1}"
+    assert np.isclose(output_2, expected_output_2),f"output: {output_2} expected: {expected_output_2}"
+
+    print("\033[92mAll test passed")
     
